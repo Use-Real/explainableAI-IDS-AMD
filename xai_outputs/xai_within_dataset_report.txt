@@ -1,0 +1,52 @@
+============================================================
+  XAI WITHIN-DATASET REPORT
+============================================================
+
+  Model         : LGBMClassifier
+  Classes       : ['Normal', 'Attack']
+  SHAP Samples  : 640
+  LIME Instances: 5
+
+  ── Top 10 Features by SHAP ──
+   1. Init_Win_bytes_forward              1.0218
+   2. Init_Win_bytes_backward             0.8242
+   3. Subflow Fwd Bytes                   0.7141
+   4. Flow Packets/s                      0.5612
+   5. Fwd Packet Length Max               0.4299
+   6. Bwd Packet Length Std               0.3880
+   7. Flow IAT Min                        0.3252
+   8. Flow IAT Mean                       0.2928
+   9. min_seg_size_forward                0.2658
+  10. Fwd IAT Min                         0.2374
+
+  ── Top 10 Features by LIME ──
+   1. Flow Packets/s                      63.8275
+   2. min_seg_size_forward                36.3571
+   3. Init_Win_bytes_forward              32.8562
+   4. Flow IAT Min                        26.3373
+   5. Total Backward Packets              22.9845
+   6. Subflow Fwd Bytes                   22.9067
+   7. Flow IAT Mean                       20.7039
+   8. Fwd Header Length                   20.4517
+   9. Init_Win_bytes_backward             18.5651
+  10. Fwd Packets/s                       17.3364
+  Top-5 overlap: 2/5 → Flow Packets/s, Init_Win_bytes_forward
+  Top-10 overlap: 7/10 → Flow IAT Mean, Flow IAT Min, Flow Packets/s, Init_Win_bytes_backward, Init_Win_bytes_forward, Subflow Fwd Bytes, min_seg_size_forward
+
+  ── Spearman Rank Correlation (SHAP vs LIME) ──
+  Spearman rho       : 0.6722
+  p-value            : 1.1684e-03
+  Interpretation     : Moderate consistency
+  Common features    : 20
+
+  ── LIME Instance Results ──
+ Instance   True Predicted  Confidence                  Top Feature  Top Weight
+        0 Normal    Normal       92.14 min_seg_size_forward <= 0.31    0.087090
+        1 Normal    Normal       90.55 min_seg_size_forward <= 0.31    0.082792
+        2 Normal    Normal       84.11       Flow Packets/s > -0.07   -0.268439
+        3 Normal    Normal       99.91       Flow Packets/s > -0.07   -0.257151
+        4 Normal    Normal       97.98 min_seg_size_forward <= 0.31    0.100265
+
+  Correct: 5/5 (100.0%)
+
+============================================================

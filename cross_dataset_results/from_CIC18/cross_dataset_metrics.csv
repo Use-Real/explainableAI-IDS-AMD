@@ -1,0 +1,3 @@
+Target,Type,Accuracy,F1,Precision,Recall,MCC,AUC-ROC,N_test,Features_matched,Eval_Source
+CIC17,Cross,0.8128,0.8118,0.8108,0.8128,26.99,0.7135,2199783,20,full pre-SMOTE (no subsample)
+CIC18,Within,0.9875,0.9873,0.9874,0.9875,93.96,0.9824,60000,20,held-out test 20%

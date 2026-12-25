@@ -81,7 +81,7 @@ plt.style.use("seaborn-v0_8-whitegrid")
 
 # ── Paths ──
 # ← Sesuaikan dengan dataset utama (CIC18 = within-dataset)
-MODEL_DIR      = "model_outputs-v5\\CIC18"        # must match OUTPUT_DIR from Script 1
+MODEL_DIR      = "model_outputs\\CIC18"        # must match OUTPUT_DIR from Script 1
 XAI_DIR        = "xai_outputs"
 
 # ── Mode selection ──

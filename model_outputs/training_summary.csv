@@ -1,0 +1,3 @@
+Dataset,Train,Test,Features,Best Model,Best F1,Best Acc,Time(s)
+CIC17,313686,46292,20,Random Forest,0.9947,0.9947,278.2
+CIC18,422532,60000,20,LightGBM,0.9873,0.9875,439.1

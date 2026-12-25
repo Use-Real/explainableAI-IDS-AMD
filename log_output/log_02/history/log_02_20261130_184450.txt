@@ -1,0 +1,287 @@
+======================================================================
+  RUN LOG       : log_02
+  Script        : 02_load_explain_models.py
+  Start Time    : 2026-11-30 18:44:50
+  Working Dir   : H:\My Drive\0.RPL-LJ\ALTERNATE IDE JUDUL\ARAHAN\Folder_kerja\explainableAI-IDS-main-AMD
+  Latest Log    : log_output\log_02\log_02.txt
+  Archived Log  : log_output\log_02\history\log_02_20261130_184450.txt
+======================================================================
+
+[AMD TUNING] ✔ Optimized for 8 physical threads (AOCL/OpenBLAS).
+
+======================================================================
+  SCRIPT 2 — LOAD MODEL & EXPLAIN (SHAP + LIME)
+  Mode: SAVED test set
+======================================================================
+
+============================================================
+  LOADING SAVED ARTIFACTS FROM SCRIPT 1
+============================================================
+  ✔ Model          : LGBMClassifier  ← model_outputs-v5\CIC18\best_model.pkl
+  ✔ Scaler         : StandardScaler
+  ✔ Features (20): ['Init_Win_bytes_forward', 'min_seg_size_forward', 'Subflow Fwd Bytes', 'Fwd IAT Total', 'Flow IAT Mean']...
+  ✔ Class names    : ['Normal', 'Attack']
+  ✔ Training mode  : Binary
+
+  MODE A — Loading SAVED test set from Script 1
+  ✔ X_test : (60000, 20)
+  ✔ y_test : Counter({0: 52816, 1: 7184})
+  ✔ X_train_sample : (5000, 20) (SHAP background)
+
+============================================================
+  SHAP GLOBAL EXPLANATIONS  (2-class)
+============================================================
+
+  [stratified_subsample :: SHAP sample]
+    Input  : 60,000 rows, 2 classes
+    Method  : per-class stratified (soft floor × 1)
+    Output : 640 rows
+  Sample : (640, 20) | Features : 20
+  Using TreeExplainer for LGBMClassifier
+  SHAP   : (640, 20) | Base value : 1.1322
+  ✔ Beeswarm
+  ✔ Bar
+  ✔ Violin
+  ✔ Heatmap
+  ✔ Dependence: Init_Win_bytes_forward
+  ✔ Dependence: Init_Win_bytes_backward
+  ✔ Dependence: Subflow Fwd Bytes
+  ✔ Attack vs Normal
+
+  SHAP LOCAL EXPLANATIONS
+  ✔ Waterfall #0
+  ✔ Contribution #0
+  ✔ Waterfall #1
+  ✔ Contribution #1
+  ✔ Waterfall #2
+  ✔ Contribution #2
+  ✔ Decision plot
+
+============================================================
+  LIME EXPLANATIONS  (2 classes)
+============================================================
+
+  ── Instance #0 | True: Normal | Pred: Normal (92.1%) ──
+    min_seg_size_forward <= 0.31                  +0.0871
+    Total Backward Packets > -0.03                +0.0744
+    Bwd Packet Length Std > 1.10                  -0.0722
+    -0.52 < Init_Win_bytes_backward <= -0.51      +0.0701
+    Fwd Header Length > -0.02                     -0.0684
+    -0.56 < Init_Win_bytes_forward <= -0.10       -0.0559
+    -0.02 < Subflow Fwd Bytes <= -0.02            +0.0554
+    -0.72 < Fwd Packet Length Max <= 0.17         -0.0552
+    -0.26 < Flow IAT Min <= -0.26                 -0.0526
+    -0.08 < Flow Packets/s <= -0.07               -0.0485
+  ✔ lime_inst0.png
+
+  ── Instance #1 | True: Normal | Pred: Normal (90.5%) ──
+    min_seg_size_forward <= 0.31                  +0.0828
+    -0.02 < Subflow Fwd Bytes <= -0.02            +0.0511
+    Init_Win_bytes_forward <= -0.56               -0.0500
+    Flow IAT Min > -0.26                          +0.0435
+    -0.08 < Flow Packets/s <= -0.07               -0.0392
+    Fwd Header Length <= -0.02                    -0.0376
+    Fwd IAT Min > -0.26                           -0.0356
+    -0.06 < Fwd Packets/s <= -0.06                +0.0300
+    -0.83 < Fwd Packet Length Max <= -0.72        -0.0294
+    -0.32 < Fwd IAT Mean <= -0.26                 +0.0246
+  ✔ lime_inst1.png
+
+  ── Instance #2 | True: Normal | Pred: Normal (84.1%) ──
+    Flow Packets/s > -0.07                        -0.2684
+    Flow IAT Mean <= -0.30                        +0.0903
+    -0.26 < Flow IAT Min <= -0.26                 +0.0881
+    Total Backward Packets <= -0.05               -0.0763
+    min_seg_size_forward <= 0.31                  +0.0747
+    Fwd IAT Min <= -0.26                          +0.0725
+    Fwd Packets/s > -0.06                         -0.0635
+    Init_Win_bytes_forward <= -0.56               -0.0582
+    -0.02 < Subflow Fwd Bytes <= -0.02            +0.0566
+    Flow IAT Max <= -0.44                         +0.0434
+  ✔ lime_inst2.png
+
+  ── Instance #3 | True: Normal | Pred: Normal (99.9%) ──
+    Flow Packets/s > -0.07                        -0.2572
+    Init_Win_bytes_forward > -0.10                +0.1709
+    min_seg_size_forward <= 0.31                  +0.1020
+    Flow IAT Mean <= -0.30                        +0.0931
+    Subflow Fwd Bytes > -0.02                     -0.0882
+    Fwd Packets/s > -0.06                         -0.0824
+    Fwd IAT Min <= -0.26                          +0.0717
+    Flow IAT Max <= -0.44                         +0.0438
+    -0.26 < Flow IAT Min <= -0.26                 -0.0438
+    -0.02 < Fwd Header Length <= -0.02            +0.0433
+  ✔ lime_inst3.png
+
+  ── Instance #4 | True: Normal | Pred: Normal (98.0%) ──
+    min_seg_size_forward <= 0.31                  +0.1003
+    Flow IAT Min <= -0.26                         -0.0881
+    Total Backward Packets <= -0.05               -0.0818
+    Fwd IAT Min <= -0.26                          +0.0667
+    -0.56 < Init_Win_bytes_forward <= -0.10       -0.0660
+    -0.02 < Fwd Header Length <= -0.02            +0.0642
+    Fwd Packet Length Max <= -0.83                +0.0534
+    Bwd Packet Length Std <= -0.86                +0.0375
+    Subflow Fwd Bytes <= -0.02                    -0.0354
+    Avg Fwd Segment Size <= -0.95                 +0.0304
+  ✔ lime_inst4.png
+
+ Instance   True Predicted  Confidence                  Top Feature  Top Weight
+        0 Normal    Normal       92.14 min_seg_size_forward <= 0.31    0.087090
+        1 Normal    Normal       90.55 min_seg_size_forward <= 0.31    0.082792
+        2 Normal    Normal       84.11       Flow Packets/s > -0.07   -0.268439
+        3 Normal    Normal       99.91       Flow Packets/s > -0.07   -0.257151
+        4 Normal    Normal       97.98 min_seg_size_forward <= 0.31    0.100265
+
+  [LIME] Aggregating over 100 samples (stratified)...
+
+  [stratified_subsample :: LIME aggregate]
+    Input  : 60,000 rows, 2 classes
+    Method  : per-class stratified (soft floor × 2)
+    Output : 400 rows
+    20/400 ...
+    40/400 ...
+    60/400 ...
+    80/400 ...
+    100/400 ...
+    120/400 ...
+    140/400 ...
+    160/400 ...
+    180/400 ...
+    200/400 ...
+    220/400 ...
+    240/400 ...
+    260/400 ...
+    280/400 ...
+    300/400 ...
+    320/400 ...
+    340/400 ...
+    360/400 ...
+    380/400 ...
+    400/400 ...
+  ✔ Aggregate importance
+
+============================================================
+  SHAP vs LIME COMPARISON
+============================================================
+  ✔ Saved.
+
+============================================================
+  XAI SUMMARY REPORT
+============================================================
+
+  Model         : LGBMClassifier
+  Classes       : ['Normal', 'Attack']
+  SHAP Samples  : 640
+  LIME Instances: 5
+
+  ── Top 10 Features by SHAP ──
+   1. Init_Win_bytes_forward              1.0218  ███████████████████████████████████████████████████
+   2. Init_Win_bytes_backward             0.8242  █████████████████████████████████████████
+   3. Subflow Fwd Bytes                   0.7141  ███████████████████████████████████
+   4. Flow Packets/s                      0.5612  ████████████████████████████
+   5. Fwd Packet Length Max               0.4299  █████████████████████
+   6. Bwd Packet Length Std               0.3880  ███████████████████
+   7. Flow IAT Min                        0.3252  ████████████████
+   8. Flow IAT Mean                       0.2928  ██████████████
+   9. min_seg_size_forward                0.2658  █████████████
+  10. Fwd IAT Min                         0.2374  ███████████
+
+  ── Top 10 Features by LIME ──
+   1. Flow Packets/s                      63.8275  ██████████████████████████████████████████████████
+   2. min_seg_size_forward                36.3571  ████████████████████████████
+   3. Init_Win_bytes_forward              32.8562  █████████████████████████
+   4. Flow IAT Min                        26.3373  ████████████████████
+   5. Total Backward Packets              22.9845  ██████████████████
+   6. Subflow Fwd Bytes                   22.9067  █████████████████
+   7. Flow IAT Mean                       20.7039  ████████████████
+   8. Fwd Header Length                   20.4517  ████████████████
+   9. Init_Win_bytes_backward             18.5651  ██████████████
+  10. Fwd Packets/s                       17.3364  █████████████
+
+  ── LIME Instance Results ──
+ Instance   True Predicted  Confidence                  Top Feature  Top Weight
+        0 Normal    Normal       92.14 min_seg_size_forward <= 0.31    0.087090
+        1 Normal    Normal       90.55 min_seg_size_forward <= 0.31    0.082792
+        2 Normal    Normal       84.11       Flow Packets/s > -0.07   -0.268439
+        3 Normal    Normal       99.91       Flow Packets/s > -0.07   -0.257151
+        4 Normal    Normal       97.98 min_seg_size_forward <= 0.31    0.100265
+
+  Correct: 5/5 (100.0%)
+  Top-5 overlap: 2/5 → Flow Packets/s, Init_Win_bytes_forward
+  Top-10 overlap: 7/10 → Flow IAT Mean, Flow IAT Min, Flow Packets/s, Init_Win_bytes_backward, Init_Win_bytes_forward, Subflow Fwd Bytes, min_seg_size_forward
+
+  Spearman rho : 0.6722 (p=1.1684e-03) — Moderate consistency
+============================================================
+  XAI WITHIN-DATASET REPORT
+============================================================
+
+  Model         : LGBMClassifier
+  Classes       : ['Normal', 'Attack']
+  SHAP Samples  : 640
+  LIME Instances: 5
+
+  ── Top 10 Features by SHAP ──
+   1. Init_Win_bytes_forward              1.0218
+   2. Init_Win_bytes_backward             0.8242
+   3. Subflow Fwd Bytes                   0.7141
+   4. Flow Packets/s                      0.5612
+   5. Fwd Packet Length Max               0.4299
+   6. Bwd Packet Length Std               0.3880
+   7. Flow IAT Min                        0.3252
+   8. Flow IAT Mean                       0.2928
+   9. min_seg_size_forward                0.2658
+  10. Fwd IAT Min                         0.2374
+
+  ── Top 10 Features by LIME ──
+   1. Flow Packets/s                      63.8275
+   2. min_seg_size_forward                36.3571
+   3. Init_Win_bytes_forward              32.8562
+   4. Flow IAT Min                        26.3373
+   5. Total Backward Packets              22.9845
+   6. Subflow Fwd Bytes                   22.9067
+   7. Flow IAT Mean                       20.7039
+   8. Fwd Header Length                   20.4517
+   9. Init_Win_bytes_backward             18.5651
+  10. Fwd Packets/s                       17.3364
+  Top-5 overlap: 2/5 → Flow Packets/s, Init_Win_bytes_forward
+  Top-10 overlap: 7/10 → Flow IAT Mean, Flow IAT Min, Flow Packets/s, Init_Win_bytes_backward, Init_Win_bytes_forward, Subflow Fwd Bytes, min_seg_size_forward
+
+  ── Spearman Rank Correlation (SHAP vs LIME) ──
+  Spearman rho       : 0.6722
+  p-value            : 1.1684e-03
+  Interpretation     : Moderate consistency
+  Common features    : 20
+
+  ── LIME Instance Results ──
+ Instance   True Predicted  Confidence                  Top Feature  Top Weight
+        0 Normal    Normal       92.14 min_seg_size_forward <= 0.31    0.087090
+        1 Normal    Normal       90.55 min_seg_size_forward <= 0.31    0.082792
+        2 Normal    Normal       84.11       Flow Packets/s > -0.07   -0.268439
+        3 Normal    Normal       99.91       Flow Packets/s > -0.07   -0.257151
+        4 Normal    Normal       97.98 min_seg_size_forward <= 0.31    0.100265
+
+  Correct: 5/5 (100.0%)
+
+============================================================
+
+  ✔ xai_outputs\xai_within_dataset_report.txt saved
+  ✔ spearman_shap_vs_lime.json saved
+
+  ╔═══════════════════════════════════════════════════════════╗
+  ║  SCRIPT 2 COMPLETE ✔  (86.8s)
+  ╠═══════════════════════════════════════════════════════════╣
+  ║  Data source : SAVED test set
+  ║  Model       : LGBMClassifier
+  ║  XAI outputs : ./xai_outputs/
+  ║
+  ║  To explain a DIFFERENT dataset, set:
+  ║    NEW_DATA_PATH = "path/to/other_dataset.csv"
+  ║  and re-run this script.
+  ╚═══════════════════════════════════════════════════════════╝
+    
+[0m
+======================================================================
+  End Time      : 2026-11-30 18:46:20
+  Elapsed       : 90.17s
+======================================================================

@@ -1,0 +1,233 @@
+======================================================================
+  RUN LOG       : log_04
+  Script        : 04_interpret_cross_dataset.py
+  Start Time    : 2026-11-30 18:49:12
+  Working Dir   : H:\My Drive\0.RPL-LJ\ALTERNATE IDE JUDUL\ARAHAN\Folder_kerja\explainableAI-IDS-main-AMD
+  Latest Log    : log_output\log_04\log_04.txt
+  Archived Log  : log_output\log_04\history\log_04_20261130_184912.txt
+======================================================================
+
+
+======================================================================
+  SCRIPT 04 — CROSS-DATASET INTERPRETATION
+  Source : cross_dataset_results/
+  Output : cross_dataset_interpretation/
+======================================================================
+
+============================================================
+  PHASE 1 — DISCOVERING RESULTS
+============================================================
+  ✔ Loaded CIC18: 2 targets
+
+  Merged: 2 experiment rows (1 references × targets)
+
+============================================================
+  PHASE 2 — CROSS-DATASET HEATMAPS
+============================================================
+  ✔ full_mcc_heatmap.png
+  ✔ full_f1_heatmap.png
+
+============================================================
+  PHASE 3 — GENERALIZATION GAP
+============================================================
+
+Reference  Within_F1  Cross_F1  Gap_F1  Within_MCC  Cross_MCC  Gap_MCC  N_cross_targets
+    CIC18     0.9873     0.813  0.1743       93.96      27.63    66.33                1
+  ✔ generalization_gap_all.png
+
+============================================================
+  PHASE 4 — BEST & WORST CROSS-DATASET PAIRS
+============================================================
+
+  Top 1 cross-dataset pairs:
+    CIC18 → CIC17                       MCC= 27.63%  F1=0.8130
+
+  Bottom 1 cross-dataset pairs:
+    CIC18 → CIC17                       MCC= 27.63%  F1=0.8130
+  ✔ best_worst_pairs.png
+
+============================================================
+  PHASE 5 — SHAP GLOBAL FEATURE STABILITY
+============================================================
+  ✔ CIC18: 2 targets
+
+  ── Global Top 10 Most Important Features ──
+  (averaged across ALL train→test combinations)
+     1. Init_Win_bytes_forward              avg_rank=  1.0  std= 0.0  ★★★
+     2. Subflow Fwd Bytes                   avg_rank=  2.5  std= 0.7  ★★★
+     3. Init_Win_bytes_backward             avg_rank=  2.5  std= 0.7  ★★★
+     4. Flow Packets/s                      avg_rank=  4.5  std= 0.7  ★★★
+     5. Bwd Packet Length Std               avg_rank=  6.0  std= 0.0  ★★★
+     6. Fwd Packet Length Max               avg_rank=  6.0  std= 1.4  ★★★
+     7. min_seg_size_forward                avg_rank=  7.0  std= 4.2  ★★
+     8. Flow IAT Mean                       avg_rank=  8.5  std= 0.7  ★★★
+     9. Fwd IAT Min                         avg_rank=  8.5  std= 0.7  ★★★
+    10. Flow IAT Min                        avg_rank=  8.5  std= 2.1  ★★★
+  ✔ shap_consensus_top10.png
+  ✔ shap_global_stability.png
+
+  Spearman ρ across all pairs:
+    Mean  : 0.9338
+    Median: 0.9338
+    Min   : 0.9338
+    Max   : 0.9338
+    → Strong global feature consistency
+
+============================================================
+  PHASE 5B — XAI CONSISTENCY (SHAP vs LIME SPEARMAN)
+============================================================
+  ✔ cross_dataset_interpretation\shap_vs_lime_spearman_all.csv saved (2 rows)
+
+Target   Type  Spearman_rho  p_value Strength  Top5_Overlap  Top10_Overlap  N_Features Reference
+ CIC17  Cross        0.7173 0.000371   Strong             3              8          20     CIC18
+ CIC18 Within        0.6316 0.002818 Moderate             3              7          20     CIC18
+  ✔ spearman_within_vs_cross.csv saved
+  ✔ spearman_within_vs_cross.png
+  ✔ lime_global_stability.csv saved
+
+============================================================
+  PHASE 6 — ACADEMIC SUMMARY TABLE
+============================================================
+
+  Table 1 — Generalization Gap:
+  Train Dataset  Within F1  Cross F1 (avg)  F1 Gap  Within MCC%  Cross MCC% (avg)  MCC Gap%  N Cross Targets
+        CIC18     0.9873           0.813  0.1743        93.96             27.63     66.33                1
+
+  Table 2 — MCC Matrix (%):
+  Target     CIC17  CIC18
+Reference              
+CIC18      27.63  93.96
+
+  Table 3 — F1 Matrix:
+  Target     CIC17   CIC18
+Reference               
+CIC18      0.813  0.9873
+
+  ✔ All academic tables saved
+
+============================================================
+  PHASE 7 — INTERPRETATION REPORT
+============================================================
+======================================================================
+  CROSS-DATASET GENERALIZATION — FULL INTERPRETATION REPORT
+======================================================================
+
+  Experiment scope:
+    Reference models : 1 → ['CIC18']
+    Target datasets  : 2 → ['CIC17', 'CIC18']
+    Total experiments: 2
+    Within-dataset   : 1
+    Cross-dataset    : 1
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 1: WITHIN-DATASET PERFORMANCE
+──────────────────────────────────────────────────────────────────────
+  Average within-dataset: F1=0.9873, MCC=93.96%
+    CIC18                F1=0.9873  MCC=93.96%
+
+  Interpretation: High but imperfect within-dataset performance suggests
+  some genuine classification difficulty, which is actually a positive
+  indicator for generalization potential.
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 2: CROSS-DATASET GENERALIZATION
+──────────────────────────────────────────────────────────────────────
+  Average cross-dataset: F1=0.8130, MCC=27.63%
+  Generalization gap: F1=+0.1743, MCC=+66.33%
+
+  Interpretation: SEVERE generalization failure.
+  The 66-point MCC drop indicates that models learn
+  dataset-specific artifacts rather than universal intrusion patterns.
+  This is consistent with Cantone et al. (2024) who reported a
+  65-point gap (94.63% within vs 29.35% cross).
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 3: BEST & WORST CROSS-DATASET PAIRS
+──────────────────────────────────────────────────────────────────────
+  Best  : CIC18 → CIC17  MCC=27.63%
+  Worst : CIC18 → CIC17  MCC=27.63%
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 4: BEST REFERENCE MODEL FOR GENERALIZATION
+──────────────────────────────────────────────────────────────────────
+  Smallest gap : CIC18  (gap=66.33%)
+  Largest gap  : CIC18  (gap=66.33%)
+
+  The model trained on CIC18 generalizes best,
+  possibly due to greater data diversity or more representative
+  attack patterns in the training set.
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 5: FEATURE IMPORTANCE STABILITY (SHAP)
+──────────────────────────────────────────────────────────────────────
+  Top 5 globally stable features:
+    1. Init_Win_bytes_forward              avg_rank=1.0  std=0.0
+    2. Subflow Fwd Bytes                   avg_rank=2.5  std=0.7
+    3. Init_Win_bytes_backward             avg_rank=2.5  std=0.7
+    4. Flow Packets/s                      avg_rank=4.5  std=0.7
+    5. Bwd Packet Length Std               avg_rank=6.0  std=0.0
+
+  Interpretation: Top features are HIGHLY STABLE across datasets.
+  This suggests the model captures genuinely discriminative traffic
+  characteristics rather than dataset-specific artifacts.
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 6: XAI CONSISTENCY (SHAP vs LIME — SPEARMAN CORRELATION)
+──────────────────────────────────────────────────────────────────────
+    CIC18 → CIC17           (Cross ) | rho=+0.7173 (p=3.71e-04, Strong) | Top5=3/5, Top10=8/10
+    CIC18 → CIC18           (Within) | rho=+0.6316 (p=2.82e-03, Moderate) | Top5=3/5, Top10=7/10
+
+  Within-dataset Spearman avg : +0.6316
+  Cross-dataset  Spearman avg : +0.7173
+  Consistency shift (W - C)   : -0.0857
+  Interpretation: Konsistensi peringkat fitur antara SHAP dan LIME
+  relatif stabil antara skenario within-dataset dan cross-dataset.
+
+──────────────────────────────────────────────────────────────────────
+  METHODOLOGICAL NOTES
+──────────────────────────────────────────────────────────────────────
+  • All models trained with leakage-free pipeline
+    (split → feature select → scale → SMOTE, train partition only)
+  • Cross-dataset: reference model's scaler applied to target data
+  • Missing features in target filled with 0 (logged per experiment)
+  • MCC used as primary metric (robust to class imbalance)
+  • SHAP stability measured via rank std across experiments
+  • XAI consistency measured via Spearman Rank Correlation (SHAP vs LIME)
+
+======================================================================
+
+  ✔ interpretation_report.txt saved
+
+  ╔═══════════════════════════════════════════════════════════╗
+  ║  SCRIPT 04 COMPLETE ✔
+  ╠═══════════════════════════════════════════════════════════╣
+  ║  References : 1
+  ║  Targets    : 2
+  ║  Within     : 1 experiments
+  ║  Cross      : 1 experiments
+  ║
+  ║  Output → ./cross_dataset_interpretation/
+  ║   ├── full_mcc_heatmap.png          (N×N grid)
+  ║   ├── full_f1_heatmap.png
+  ║   ├── full_metrics_table.csv
+  ║   ├── generalization_gap_all.png
+  ║   ├── generalization_gap.csv
+  ║   ├── best_worst_pairs.png
+  ║   ├── academic_table_gap.csv        (paper Table 1)
+  ║   ├── academic_table_mcc_matrix.csv (paper Table 2)
+  ║   ├── academic_table_f1_matrix.csv  (paper Table 3)
+  ║   ├── academic_summary_table.csv
+  ║   ├── shap_global_stability.csv
+  ║   ├── shap_global_stability.png
+  ║   ├── shap_consensus_top10.png
+  ║   ├── shap_vs_lime_spearman_all.csv
+  ║   ├── spearman_within_vs_cross.csv
+  ║   ├── spearman_within_vs_cross.png
+  ║   └── interpretation_report.txt
+  ╚═══════════════════════════════════════════════════════════╝
+    
+
+======================================================================
+  End Time      : 2026-11-30 18:49:26
+  Elapsed       : 14.14s
+======================================================================

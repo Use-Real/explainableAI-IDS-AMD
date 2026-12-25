@@ -1,0 +1,3 @@
+Target,Type,Spearman_rho,p_value,Strength,Top5_Overlap,Top10_Overlap,N_Features
+CIC17,Cross,0.7353,0.0002205569821210309,Strong,3,8,20
+CIC18,Within,0.6316,0.0028182871655732474,Moderate,3,7,20

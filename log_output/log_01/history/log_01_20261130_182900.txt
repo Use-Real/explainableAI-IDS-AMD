@@ -1,0 +1,151 @@
+======================================================================
+  RUN LOG       : log_01
+  Script        : 01_train_save_models.py
+  Start Time    : 2026-11-30 18:29:00
+  Working Dir   : H:\My Drive\0.RPL-LJ\ALTERNATE IDE JUDUL\ARAHAN\Folder_kerja\explainableAI-IDS-main-AMD
+  Latest Log    : log_output\log_01\log_01.txt
+  Archived Log  : log_output\log_01\history\log_01_20261130_182900.txt
+======================================================================
+
+[AMD TUNING] ✔ Optimized for 8 physical threads (AOCL/OpenBLAS).
+
+======================================================================
+  SCRIPT 01 — TRAIN MODELS (BATCH)
+  Datasets : 2 → ['CIC17', 'CIC18']
+  Output   : ./model_outputs-v5/<dataset>/
+======================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [1/2] CIC17
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+======================================================================
+  PROCESSING: CIC17
+  Input  : prepared_data\CIC17
+  Output : model_outputs-v5\CIC17
+======================================================================
+
+  Loading: prepared_data\CIC17
+    X_train : (185167, 76)   {0: 156843, 1: 28324}
+    X_test  : (46292, 76)   {0: 39211, 1: 7081}
+    Dataset : CIC17 | Mode : Binary
+
+  Feature selection (top 20, train only)...
+    Selected 20 features.
+  Scaling (train only)...
+  SMOTE (train only)...  Before: {0: 156843, 1: 28324}
+    After: {0: 156843, 1: 156843}
+
+  Training 8 models...
+    Decision Tree                2.65s ✔
+    Random Forest               10.52s ✔
+    Gradient Boosting          152.36s ✔
+    XGBoost                      1.02s ✔
+    LightGBM                     0.77s ✔
+    Logistic Regression          3.71s ✔
+    K-Nearest Neighbors          0.02s ✔
+    Naive Bayes                  0.09s ✔
+
+  Cross-validation (5-fold)...
+    Decision Tree             F1=0.9902 ± 0.0004
+    Random Forest             F1=0.9944 ± 0.0001
+    XGBoost                   F1=0.9923 ± 0.0003
+    LightGBM                  F1=0.9927 ± 0.0006
+    Logistic Regression       F1=0.9160 ± 0.0031
+    Naive Bayes               F1=0.3978 ± 0.0058
+
+  Evaluating...
+    Decision Tree             F1=0.9928  MCC= 97.23%  Acc=0.9928
+    Random Forest             F1=0.9947  MCC= 97.98%  Acc=0.9947
+    Gradient Boosting         F1=0.9945  MCC= 97.90%  Acc=0.9945
+    XGBoost                   F1=0.9943  MCC= 97.79%  Acc=0.9943
+    LightGBM                  F1=0.9943  MCC= 97.80%  Acc=0.9943
+    Logistic Regression       F1=0.9459  MCC= 79.85%  Acc=0.9445
+    K-Nearest Neighbors       F1=0.9944  MCC= 97.84%  Acc=0.9944
+    Naive Bayes               F1=0.1387  MCC=  9.58%  Acc=0.2038
+  🏆 Best: Random Forest (F1=0.9947)
+
+  ✔ CIC17 complete in 278.2s
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  [2/2] CIC18
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+======================================================================
+  PROCESSING: CIC18
+  Input  : prepared_data\CIC18
+  Output : model_outputs-v5\CIC18
+======================================================================
+
+  Loading: prepared_data\CIC18
+    X_train : (240000, 76)   {0: 211266, 1: 28734}
+    X_test  : (60000, 76)   {0: 52816, 1: 7184}
+    Dataset : CIC18 | Mode : Binary
+
+  Feature selection (top 20, train only)...
+    Selected 20 features.
+  Scaling (train only)...
+  SMOTE (train only)...  Before: {0: 211266, 1: 28734}
+    After: {0: 211266, 1: 211266}
+
+  Training 8 models...
+    Decision Tree                4.55s ✔
+    Random Forest               17.55s ✔
+    Gradient Boosting          235.18s ✔
+    XGBoost                      1.22s ✔
+    LightGBM                     0.88s ✔
+    Logistic Regression          4.95s ✔
+    K-Nearest Neighbors          0.03s ✔
+    Naive Bayes                  0.09s ✔
+
+  Cross-validation (5-fold)...
+    Decision Tree             F1=0.9508 ± 0.0003
+    Random Forest             F1=0.9630 ± 0.0005
+    XGBoost                   F1=0.9600 ± 0.0006
+    LightGBM                  F1=0.9606 ± 0.0008
+    Logistic Regression       F1=0.7745 ± 0.0008
+    Naive Bayes               F1=0.6157 ± 0.0782
+
+  Evaluating...
+    Decision Tree             F1=0.9710  MCC= 86.59%  Acc=0.9705
+    Random Forest             F1=0.9842  MCC= 92.45%  Acc=0.9843
+    Gradient Boosting         F1=0.9856  MCC= 93.13%  Acc=0.9858
+    XGBoost                   F1=0.9866  MCC= 93.59%  Acc=0.9867
+    LightGBM                  F1=0.9873  MCC= 93.96%  Acc=0.9875
+    Logistic Regression       F1=0.7836  MCC= 38.16%  Acc=0.7399
+    K-Nearest Neighbors       F1=0.9703  MCC= 86.31%  Acc=0.9697
+    Naive Bayes               F1=0.6063  MCC= 20.38%  Acc=0.5310
+  🏆 Best: LightGBM (F1=0.9873)
+
+  ✔ CIC18 complete in 439.1s
+
+======================================================================
+  TRAINING SUMMARY — ALL DATASETS
+======================================================================
+
+Dataset  Train  Test  Features    Best Model  Best F1  Best Acc  Time(s)
+  CIC17 313686 46292        20 Random Forest   0.9947    0.9947    278.2
+  CIC18 422532 60000        20      LightGBM   0.9873    0.9875    439.1
+
+  ✔ training_summary.png saved
+
+  ╔═══════════════════════════════════════════════════════════╗
+  ║  SCRIPT 01 COMPLETE ✔  (717.6s total)
+  ╠═══════════════════════════════════════════════════════════╣
+  ║  Processed : 2/2 datasets
+  ║  Output    : ./model_outputs-v5/
+  ║  Summary   : model_outputs-v5\training_summary.csv
+  ║
+  ║  Next — for EACH dataset, run Script 02:
+  ║
+  ║    MODEL_DIR = "model_outputs-v5\CIC17"
+  ║    MODEL_DIR = "model_outputs-v5\CIC18"
+  ║
+  ║    python 02_load_explain_models.py
+  ╚═══════════════════════════════════════════════════════════╝
+    
+
+======================================================================
+  End Time      : 2026-11-30 18:41:10
+  Elapsed       : 729.14s
+======================================================================

@@ -14,6 +14,13 @@
 #   1. Set REFERENCE_MODEL_DIR to the model trained on your reference dataset
 #   2. python 03_cross_dataset_analysis.py
 #
+# Data uji per skenario:
+#   - Within-dataset (CIC18) : hanya partisi uji 20% (X_test_raw.pkl) — tidak
+#                              pernah dilihat model saat training.
+#   - Cross-dataset  (CIC17) : KESELURUHAN CIC-IDS2017 hasil pembersihan
+#                              (tanpa subsampling 10%, tanpa split, tanpa SMOTE),
+#                              lihat CROSS_EVAL_SOURCE di bagian CONFIGURATION.
+#
 # Output:
 #   cross_dataset_results/from_CIC18/
 #   ├── cross_dataset_metrics.csv        (full results table)
@@ -96,7 +103,7 @@ plt.style.use("seaborn-v0_8-whitegrid")
 
 # ── Reference model (trained on ONE dataset via Script 01) ──
 # Dataset utama = CIC-IDS-2018 ("CIC18"); target pengujian silang = CIC-IDS-2017 ("CIC17")
-REFERENCE_MODEL_DIR = "model_outputs-v5/CIC18"
+REFERENCE_MODEL_DIR = "model_outputs/CIC18"
 
 # ── Where prepared datasets live (from Script 00) ──
 PREPARED_ROOT       = "prepared_data"
@@ -120,6 +127,20 @@ LIME_AGG_N      = 100       # samples per dataset for aggregated LIME importance
 LIME_SAMPLES    = 5         # individual instances to plot per dataset
 
 RANDOM_STATE    = 42
+
+# ── Sumber data uji CROSS-DATASET (CIC-IDS2017) ──
+# "full"   : KESELURUHAN CIC-IDS2017 hasil pembersihan Script 00 (dedup, inf/NaN,
+#            label biner, skema fitur CIC18) TANPA subsampling 10%, TANPA split,
+#            dan TANPA SMOTE (±2,2 juta baris). CSV mentah dibaca ulang memakai
+#            fungsi Script 00 (path diambil dari DATASETS di 00_prepare_datasets.py),
+#            lalu di-cache ke prepared_data/<target>/X_full_raw.pkl & y_full.pkl.
+# "sample" : gabungan X_train_raw + X_test_raw dari prepared_data/<target>
+#            (sampel 10%, pre-SMOTE, ±231 ribu baris).
+CROSS_EVAL_SOURCE    = "full"
+REBUILD_FULL_CACHE   = False     # True = paksa baca ulang CSV mentah walau cache ada
+FULL_CACHE_X_NAME    = "X_full_raw.pkl"
+FULL_CACHE_Y_NAME    = "y_full.pkl"
+PREPARE_SCRIPT_NAME  = "00_prepare_datasets.py"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(os.path.join(OUTPUT_DIR, "confusion_matrices"), exist_ok=True)
@@ -188,52 +209,185 @@ def discover_datasets():
     return candidates
 
 
-def load_and_prepare_target(ds_name, features, scaler, binary_mode):
-    """
-    Load a target dataset's TEST partition, select the reference model's
-    features, fill missing, and apply the reference scaler.
+def _is_within_dataset(ds_name, ref_name):
+    """True jika dataset target sama dengan dataset referensi (training)."""
+    if not ref_name:
+        return False
+    return (ds_name == ref_name) or (ds_name in ref_name) or (ref_name in ds_name)
 
-    For within-dataset evaluation (target == reference), we use the saved
-    X_test.pkl from model_outputs/ which is already scaled.
+
+def _load_prepare_module():
+    """
+    Import 00_prepare_datasets.py sebagai modul (nama file diawali angka sehingga
+    tidak bisa di-import biasa). Logger Script 00 tidak aktif karena hanya
+    berjalan di bawah `if __name__ == "__main__"`.
+    """
+    import importlib.util
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(script_dir, PREPARE_SCRIPT_NAME)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{PREPARE_SCRIPT_NAME} tidak ditemukan di {script_dir}")
+    spec = importlib.util.spec_from_file_location("prepare_datasets_00", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _resolve_raw_source_path(prep_mod, ds_name, prep_dir):
+    """Cari lokasi CSV mentah: DATASETS di Script 00, lalu prep_report.pkl."""
+    path = getattr(prep_mod, "DATASETS", {}).get(ds_name)
+    if path and os.path.exists(path):
+        return path
+    try:
+        report = joblib.load(os.path.join(prep_dir, "prep_report.pkl"))
+        path = report.get("source_path")
+        if path and os.path.exists(path):
+            return path
+    except Exception:
+        pass
+    raise FileNotFoundError(
+        f"Lokasi CSV mentah untuk '{ds_name}' tidak ditemukan. Periksa path '{ds_name}' "
+        f"pada DATASETS di {PREPARE_SCRIPT_NAME}."
+    )
+
+
+def load_full_target_dataset(ds_name, features):
+    """
+    Muat KESELURUHAN dataset target (mis. CIC17) hasil pembersihan Script 00
+    TANPA subsampling, TANPA split train/test, dan TANPA SMOTE.
+
+    Pipeline pembersihan identik dengan Script 00 (chunked loading, metadata
+    drop, dedup, inf→NaN, median fill, label biner, penyelarasan ke skema fitur
+    referensi CIC18). Hasil di-cache agar run berikutnya cepat.
     """
     prep_dir = os.path.join(PREPARED_ROOT, ds_name)
+    os.makedirs(prep_dir, exist_ok=True)
+    x_cache = os.path.join(prep_dir, FULL_CACHE_X_NAME)
+    y_cache = os.path.join(prep_dir, FULL_CACHE_Y_NAME)
 
-    # Load raw test data
-    X_test_raw = joblib.load(os.path.join(prep_dir, "X_test_raw.pkl"))
-    y_test     = joblib.load(os.path.join(prep_dir, "y_test.pkl"))
+    if not REBUILD_FULL_CACHE and os.path.exists(x_cache) and os.path.exists(y_cache):
+        X_full = joblib.load(x_cache)
+        y_full = joblib.load(y_cache)
+        if all(f in X_full.columns for f in features) and len(X_full) == len(y_full):
+            print(f"    Full dataset cache loaded : {len(X_full):,} rows ← {x_cache}")
+            return X_full, pd.Series(y_full).reset_index(drop=True)
+        print("    ⚠ Cache tidak cocok dengan fitur model referensi — membangun ulang...")
 
-    # Also load train for potential SHAP background
-    X_train_raw = joblib.load(os.path.join(prep_dir, "X_train_raw.pkl"))
+    print(f"    Building FULL {ds_name} (pre-SMOTE, no subsample) from raw CSV...")
+    prep_mod = _load_prepare_module()
+    raw_path = _resolve_raw_source_path(prep_mod, ds_name, prep_dir)
+    print(f"    Raw source : {raw_path}")
+
+    df, n_raw, _, n_clean_total, _, _ = prep_mod._load_dataset_streaming(ds_name, raw_path)
+    df, _ = prep_mod.preprocess(df, ds_name, already_standardized=True)
+    if prep_mod.TARGET_COL not in df.columns:
+        raise ValueError(f"Kolom label '{prep_mod.TARGET_COL}' tidak ditemukan pada {ds_name}.")
+
+    y_raw = df[prep_mod.TARGET_COL]
+    X_full = df.drop(columns=[prep_mod.TARGET_COL]).select_dtypes(include=np.number)
+    del df
+    gc.collect()
+
+    # Selaraskan ke skema fitur referensi (prepared_data/_reference_numeric_cols.pkl dari CIC18)
+    X_full, _ = prep_mod.align_features_to_reference_schema(X_full, ds_name)
+    y_full, _, _ = prep_mod.encode_labels(y_raw)
+    X_full = X_full.reset_index(drop=True).astype(np.float32)
+    y_full = pd.Series(np.asarray(y_full), dtype=np.int32).reset_index(drop=True)
+
+    print(f"    Full {ds_name}: {n_raw:,} raw → {len(X_full):,} cleaned rows "
+          f"| class dist: {dict(Counter(y_full))}")
+
+    joblib.dump(X_full, x_cache)
+    joblib.dump(y_full, y_cache)
+    print(f"    ✔ Cache saved : {x_cache}")
+
+    return X_full, y_full
+
+
+def load_and_prepare_target(ds_name, features, scaler, binary_mode, ref_name=None):
+    """
+    Load a target dataset, select the reference model's features, fill missing,
+    and apply the reference scaler.
+
+    - Within-dataset (target == reference, e.g. CIC18): ONLY the held-out 20%
+      test partition (X_test_raw.pkl) is used → no data leakage.
+    - Cross-dataset (target != reference, e.g. CIC17): KESELURUHAN dataset
+      target yang belum di-SMOTE (lihat CROSS_EVAL_SOURCE).
+
+    Returns: X_eval_scaled, y_eval, X_bg_scaled, n_features_matched, eval_source
+    """
+    prep_dir = os.path.join(PREPARED_ROOT, ds_name)
+    is_within = _is_within_dataset(ds_name, ref_name)
+    X_train_raw = None
+
+    if is_within:
+        X_eval_raw = joblib.load(os.path.join(prep_dir, "X_test_raw.pkl"))
+        y_eval     = joblib.load(os.path.join(prep_dir, "y_test.pkl"))
+        X_train_raw = joblib.load(os.path.join(prep_dir, "X_train_raw.pkl"))
+        eval_source = "held-out test 20%"
+        print(f"    Within-dataset eval : {len(X_eval_raw):,} held-out test rows")
+    elif CROSS_EVAL_SOURCE == "full":
+        X_eval_raw, y_eval = load_full_target_dataset(ds_name, features)
+        eval_source = "full pre-SMOTE (no subsample)"
+        print(f"    Cross-dataset eval  : {len(X_eval_raw):,} rows (KESELURUHAN {ds_name}, pre-SMOTE)")
+    else:
+        X_train_raw = joblib.load(os.path.join(prep_dir, "X_train_raw.pkl"))
+        X_test_raw  = joblib.load(os.path.join(prep_dir, "X_test_raw.pkl"))
+        y_train     = joblib.load(os.path.join(prep_dir, "y_train.pkl"))
+        y_test      = joblib.load(os.path.join(prep_dir, "y_test.pkl"))
+        X_eval_raw = pd.concat([X_train_raw, X_test_raw], ignore_index=True)
+        y_eval = pd.concat([pd.Series(y_train).reset_index(drop=True),
+                            pd.Series(y_test).reset_index(drop=True)], ignore_index=True)
+        eval_source = "sample train+test pre-SMOTE"
+        print(f"    Cross-dataset eval  : {len(X_train_raw):,} + {len(X_test_raw):,} "
+              f"= {len(X_eval_raw):,} rows (sampel pre-SMOTE)")
+
+    y_eval = pd.Series(np.asarray(y_eval)).reset_index(drop=True)
+    X_eval_raw = X_eval_raw.reset_index(drop=True)
+
+    # Cross-dataset: acak urutan baris (X & y bersamaan) agar sampel SHAP
+    # (iloc[:SHAP_MAX_ROWS]) dan instance LIME tidak bias ke satu file/hari serangan.
+    if not is_within:
+        perm = np.random.RandomState(RANDOM_STATE).permutation(len(X_eval_raw))
+        X_eval_raw = X_eval_raw.iloc[perm].reset_index(drop=True)
+        y_eval = y_eval.iloc[perm].reset_index(drop=True)
 
     # Select features from reference model — fill missing with 0
-    missing = [f for f in features if f not in X_test_raw.columns]
+    missing = [f for f in features if f not in X_eval_raw.columns]
     if missing:
         print(f"    ⚠ {len(missing)} features missing → filled with 0: {missing[:5]}...")
         for f in missing:
-            X_test_raw[f]  = 0.0
-            X_train_raw[f] = 0.0
+            X_eval_raw[f] = 0.0
+            if X_train_raw is not None:
+                X_train_raw[f] = 0.0
 
-    X_test_sel  = X_test_raw[features].fillna(0)
-    X_train_sel = X_train_raw[features].fillna(0)
+    X_eval_sel = X_eval_raw[features].fillna(0)
+    del X_eval_raw
+    gc.collect()
 
-    # Apply reference scaler
+    # Apply reference scaler (fit pada data latih CIC18)
     X_test_scaled = pd.DataFrame(
-        scaler.transform(X_test_sel),
+        scaler.transform(X_eval_sel),
         columns=features
     ).reset_index(drop=True)
 
-    X_train_scaled = pd.DataFrame(
-        scaler.transform(X_train_sel),
-        columns=features
-    ).reset_index(drop=True)
-
-    y_test = y_test.reset_index(drop=True)
+    # Background fallback for LIME (only used if X_train_sample.pkl of the reference is missing)
+    if X_train_raw is not None and is_within:
+        X_bg_scaled = pd.DataFrame(
+            scaler.transform(X_train_raw[features].fillna(0)),
+            columns=features
+        ).reset_index(drop=True)
+    else:
+        X_bg_scaled = X_test_scaled.sample(
+            n=min(5000, len(X_test_scaled)), random_state=RANDOM_STATE
+        ).reset_index(drop=True)
 
     n_features_matched = len(features) - len(missing)
-    print(f"    Loaded: {len(X_test_scaled):,} test rows | "
-          f"Features matched: {n_features_matched}/{len(features)}")
+    print(f"    Loaded: {len(X_test_scaled):,} eval rows | "
+          f"Features matched: {n_features_matched}/{len(features)} | "
+          f"Class dist: {dict(Counter(y_eval))}")
 
-    return X_test_scaled, y_test, X_train_scaled, n_features_matched
+    return X_test_scaled, y_eval, X_bg_scaled, n_features_matched, eval_source
 
 
 # =============================================================================
@@ -242,7 +396,7 @@ def load_and_prepare_target(ds_name, features, scaler, binary_mode):
 
 def evaluate_on_target(model, X_test, y_test, ds_name, ref_name, binary_mode, class_names):
     """Evaluate the reference model on one target dataset."""
-    is_within = (ds_name == ref_name) or (ds_name in ref_name) or (ref_name in ds_name)
+    is_within = _is_within_dataset(ds_name, ref_name)
     exp_type  = "Within" if is_within else "Cross"
 
     y_pred = model.predict(X_test)
@@ -821,6 +975,9 @@ def generate_report(df_results, ref_name, model_name, shap_rankings, class_names
     lines.append(f"  Trained on      : {ref_name}")
     lines.append(f"  Classes         : {class_names}")
     lines.append(f"  Tested on       : {len(df_results)} datasets")
+    lines.append(f"  Cross eval data : {CROSS_EVAL_SOURCE} "
+                 f"({'keseluruhan target pre-SMOTE, tanpa subsampling' if CROSS_EVAL_SOURCE == 'full' else 'sampel train+test pre-SMOTE'})")
+    lines.append(f"  Within eval data: held-out test 20% (tanpa SMOTE)")
     lines.append("="*70)
 
     within = df_results[df_results["Type"] == "Within"]
@@ -949,12 +1106,14 @@ def main():
         print(f"\n  [{i}/{len(datasets)}] Target: {ds_name}")
 
         try:
-            X_test, y_test, X_train_bg, n_matched = \
-                load_and_prepare_target(ds_name, features, scaler, binary_mode)
+            X_test, y_test, X_train_bg, n_matched, eval_source = \
+                load_and_prepare_target(ds_name, features, scaler, binary_mode,
+                                        ref_name=ref_name)
 
             metrics, report_txt = evaluate_on_target(
                 model, X_test, y_test, ds_name, ref_name, binary_mode, class_names)
             metrics["Features_matched"] = n_matched
+            metrics["Eval_Source"] = eval_source
             all_results.append(metrics)
             all_reports[ds_name] = report_txt
 

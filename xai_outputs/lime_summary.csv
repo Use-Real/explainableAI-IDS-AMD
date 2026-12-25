@@ -1,0 +1,6 @@
+Instance,True,Predicted,Confidence,Top Feature,Top Weight
+0,Normal,Normal,92.14,min_seg_size_forward <= 0.31,0.08709032353981512
+1,Normal,Normal,90.55,min_seg_size_forward <= 0.31,0.08279170726610455
+2,Normal,Normal,84.11,Flow Packets/s > -0.07,-0.2684387219073132
+3,Normal,Normal,99.91,Flow Packets/s > -0.07,-0.2571511461266888
+4,Normal,Normal,97.98,min_seg_size_forward <= 0.31,0.1002651968049764

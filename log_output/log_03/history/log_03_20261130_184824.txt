@@ -1,0 +1,180 @@
+======================================================================
+  RUN LOG       : log_03
+  Script        : 03_cross_dataset_analysis.py
+  Start Time    : 2026-11-30 18:48:24
+  Working Dir   : H:\My Drive\0.RPL-LJ\ALTERNATE IDE JUDUL\ARAHAN\Folder_kerja\explainableAI-IDS-main-AMD
+  Latest Log    : log_output\log_03\log_03.txt
+  Archived Log  : log_output\log_03\history\log_03_20261130_184824.txt
+======================================================================
+
+[AMD TUNING] ✔ Optimized for 8 physical threads (AOCL/OpenBLAS).
+
+======================================================================
+  SCRIPT 03 — CROSS-DATASET ANALYSIS
+  Reference : model_outputs-v5/CIC18
+  Output    : cross_dataset_results\from_CIC18
+======================================================================
+
+============================================================
+  LOADING REFERENCE MODEL: model_outputs-v5/CIC18
+============================================================
+  ✔ Model        : LGBMClassifier  ← model_outputs-v5/CIC18\best_model.pkl
+  ✔ Features (20): ['Init_Win_bytes_forward', 'min_seg_size_forward', 'Subflow Fwd Bytes', 'Fwd IAT Total', 'Flow IAT Mean']...
+  ✔ Trained on   : CIC18
+  ✔ Mode         : Binary
+  ✔ Classes      : ['Normal', 'Attack']
+  ✔ LIME background : (5000, 20) from model_outputs-v5/CIC18\X_train_sample.pkl
+
+  Discovered 2 prepared datasets: ['CIC17', 'CIC18']
+
+  [1/2] Target: CIC17
+    Loaded: 46,292 test rows | Features matched: 20/20
+    Cross  | F1=0.8130 | MCC= 27.63% | Acc=0.8135 | Prec=0.8125 | Rec=0.8135 | AUC=0.7197
+    LIME aggregating over 100 samples...
+      LIME 25/100 ...
+      LIME 50/100 ...
+      LIME 75/100 ...
+      LIME 100/100 ...
+
+  [2/2] Target: CIC18
+    Loaded: 60,000 test rows | Features matched: 20/20
+    Within | F1=0.9873 | MCC= 93.96% | Acc=0.9875 | Prec=0.9874 | Rec=0.9875 | AUC=0.9824
+    LIME aggregating over 100 samples...
+      LIME 25/100 ...
+      LIME 50/100 ...
+      LIME 75/100 ...
+      LIME 100/100 ...
+
+============================================================
+  GENERATING VISUALIZATIONS
+============================================================
+  ✔ cross_dataset_bar.png
+  ✔ generalization_gap.png  (F1 gap=0.1743, MCC gap=66.3%)
+
+============================================================
+  SHAP FEATURE STABILITY ANALYSIS
+============================================================
+  ✔ shap_ranking_heatmap.png
+    CIC17 ↔ CIC18: rho=0.9338 (p=1.81e-09)
+
+  ── Top 10 Most Stable Features (low std across datasets) ──
+     1. Init_Win_bytes_forward              avg_rank=  1.0  std= 0.0 ★
+     2. Bwd Packet Length Std               avg_rank=  6.0  std= 0.0 ★
+     3. Avg Fwd Segment Size                avg_rank= 13.0  std= 0.0 ★
+     4. Total Length of Fwd Packets         avg_rank= 20.0  std= 0.0 ★
+     5. Fwd IAT Max                         avg_rank= 19.0  std= 0.0 ★
+     6. Flow IAT Mean                       avg_rank=  8.5  std= 0.7 ★
+     7. Flow Packets/s                      avg_rank=  4.5  std= 0.7 ★
+     8. Init_Win_bytes_backward             avg_rank=  2.5  std= 0.7 ★
+     9. Fwd Packets/s                       avg_rank= 14.5  std= 0.7 ★
+    10. Fwd Header Length                   avg_rank= 15.5  std= 0.7 ★
+
+  ── Top 5 Most Unstable Features (high std) ──
+     1. min_seg_size_forward                avg_rank=  7.0  std= 4.2 ✗
+     2. Flow Duration                       avg_rank= 13.5  std= 3.5 ✗
+     3. Flow IAT Min                        avg_rank=  8.5  std= 2.1 ✗
+     4. Fwd Packet Length Max               avg_rank=  6.0  std= 1.4 ✗
+     5. Total Backward Packets              avg_rank= 13.0  std= 1.4 ✗
+
+  ✔ shap_stability_report.csv saved
+
+============================================================
+  LIME FEATURE STABILITY ANALYSIS
+============================================================
+  ✔ lime_ranking_heatmap.png
+    LIME CIC17 ↔ CIC18: rho=0.9323 (p=2.21e-09)
+  ✔ lime_stability_report.csv saved
+
+============================================================
+  SHAP vs LIME CONSISTENCY (SPEARMAN RANK CORRELATION)
+============================================================
+    CIC17                (Cross ) | rho=+0.7173 (p=3.71e-04) [Strong] | Top5=3/5  Top10=8/10
+    CIC18                (Within) | rho=+0.6316 (p=2.82e-03) [Moderate] | Top5=3/5  Top10=7/10
+
+  ✔ cross_dataset_results\from_CIC18\xai_consistency\shap_vs_lime_spearman.csv saved
+======================================================================
+  CROSS-DATASET GENERALIZATION REPORT
+  Reference model : LGBMClassifier
+  Trained on      : CIC18
+  Classes         : ['Normal', 'Attack']
+  Tested on       : 2 datasets
+======================================================================
+
+  Within-dataset (CIC18):
+    F1=0.9873  MCC=93.96%  Acc=0.9875  N=60,000
+
+  Cross-dataset (avg over 1 targets):
+    F1=0.8130  MCC=27.63%  Acc=0.8135
+
+  Generalization gap:
+    F1  drop : +0.1743
+    MCC drop : +66.33%
+
+  Best cross-dataset:
+    CIC17                MCC=27.63%  F1=0.8130
+
+  Worst cross-dataset:
+    CIC17                MCC=27.63%  F1=0.8130
+
+  ── Full Results ──
+Target   Type  Accuracy     F1  Precision  Recall   MCC  AUC-ROC  N_test  Features_matched
+ CIC17  Cross    0.8135 0.8130     0.8125  0.8135 27.63   0.7197   46292                20
+ CIC18 Within    0.9875 0.9873     0.9874  0.9875 93.96   0.9824   60000                20
+
+  ── SHAP Stability ──
+    CIC18 ↔ CIC17: top-5 overlap = 4/5 (Flow Packets/s, Init_Win_bytes_backward, Init_Win_bytes_forward, Subflow Fwd Bytes)
+
+  ── LIME Stability ──
+    CIC18 ↔ CIC17: top-5 overlap = 4/5 (Flow IAT Min, Flow Packets/s, Init_Win_bytes_forward, min_seg_size_forward)
+
+  ── SHAP vs LIME Consistency (Spearman Rank Correlation) ──
+Target   Type  Spearman_rho  p_value Strength  Top5_Overlap  Top10_Overlap  N_Features
+ CIC17  Cross        0.7173 0.000371   Strong             3              8          20
+ CIC18 Within        0.6316 0.002818 Moderate             3              7          20
+
+    Within Spearman avg : +0.6316
+    Cross  Spearman avg : +0.7173
+    Spearman diff (W-C) : -0.0857
+
+======================================================================
+
+  ✔ cross_dataset_report.txt saved
+
+  ╔═══════════════════════════════════════════════════════════╗
+  ║  SCRIPT 03 COMPLETE ✔  (16.4s)
+  ╠═══════════════════════════════════════════════════════════╣
+  ║  Reference   : CIC18 (LGBMClassifier)
+  ║  Tested on   : 2 datasets (0 failed)
+  ║  Within MCC  : 93.96%
+  ║  Cross MCC   : 27.63% (avg)
+  ║  SHAP ranked : 2 datasets
+  ║  LIME ranked : 2 datasets
+  ║  Spearman    : 2 dataset(s) compared
+  ║
+  ║  Output → ./cross_dataset_results\from_CIC18/
+  ║   ├── cross_dataset_metrics.csv
+  ║   ├── cross_dataset_bar.png
+  ║   ├── generalization_gap.png
+  ║   ├── confusion_matrices/cm_*.png
+  ║   ├── classification_reports.txt
+  ║   ├── shap_stability/
+  ║   │   ├── shap_ranking_*.png
+  ║   │   ├── shap_ranking_heatmap.png
+  ║   │   ├── shap_pairwise_correlation.csv
+  ║   │   └── shap_stability_report.csv
+  ║   ├── lime_stability/
+  ║   │   ├── lime_ranking_*.png
+  ║   │   ├── lime_ranking_heatmap.png
+  ║   │   ├── lime_pairwise_correlation.csv
+  ║   │   └── lime_stability_report.csv
+  ║   ├── xai_consistency/
+  ║   │   ├── shap_vs_lime_*.png
+  ║   │   └── shap_vs_lime_spearman.csv
+  ║   └── cross_dataset_report.txt
+  ╚═══════════════════════════════════════════════════════════╝
+    
+[0m
+======================================================================
+  End Time      : 2026-11-30 18:48:43
+  Elapsed       : 19.12s
+======================================================================

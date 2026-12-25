@@ -1,0 +1,28 @@
+{
+  "spearman_rho": 0.6722,
+  "p_value": "1.1684e-03",
+  "strength": "Moderate",
+  "n_common_features": 20,
+  "common_features": [
+    "Avg Fwd Segment Size",
+    "Bwd Packet Length Std",
+    "Flow Duration",
+    "Flow IAT Max",
+    "Flow IAT Mean",
+    "Flow IAT Min",
+    "Flow Packets/s",
+    "Fwd Header Length",
+    "Fwd IAT Max",
+    "Fwd IAT Mean",
+    "Fwd IAT Min",
+    "Fwd IAT Total",
+    "Fwd Packet Length Max",
+    "Fwd Packets/s",
+    "Init_Win_bytes_backward",
+    "Init_Win_bytes_forward",
+    "Subflow Fwd Bytes",
+    "Total Backward Packets",
+    "Total Length of Fwd Packets",
+    "min_seg_size_forward"
+  ]
+}

@@ -92,10 +92,10 @@ plt.style.use("seaborn-v0_8-whitegrid")
 # =============================================================================
 
 PREPARED_ROOT    = "prepared_data"      # root folder from Script 00
-MODEL_ROOT       = "model_outputs-v5"      # root folder for trained models
+MODEL_ROOT       = "model_outputs"      # root folder for trained models
 
 # Set to None to process ALL subfolders, or a name to process just one:
-SINGLE_DATASET   = None
+SINGLE_DATASET   = "CIC18"
 # SINGLE_DATASET = "CIC18_TUESDAY"
 
 TOP_FEATURES     = 20

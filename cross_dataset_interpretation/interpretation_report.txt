@@ -3,30 +3,30 @@
 ======================================================================
 
   Experiment scope:
-    Reference models : 1 → ['CIC17']
-    Target datasets  : 9 → ['CIC17', 'CIC18_FRIDAY-2', 'CIC18_THURSDAY-1', 'CIC18_THURSDAY-2', 'CIC18_THURSDAY-3', 'CIC18_TUESDAY', 'CIC18_WEDNESDAY-1', 'CIC18_WEDNESDAY-2', 'CIC18_WEDNESDAY-3']
-    Total experiments: 9
+    Reference models : 1 → ['CIC18']
+    Target datasets  : 2 → ['CIC17', 'CIC18']
+    Total experiments: 2
     Within-dataset   : 1
-    Cross-dataset    : 8
+    Cross-dataset    : 1
 
 ──────────────────────────────────────────────────────────────────────
   FINDING 1: WITHIN-DATASET PERFORMANCE
 ──────────────────────────────────────────────────────────────────────
-  Average within-dataset: F1=0.9932, MCC=97.36%
-    CIC17                F1=0.9932  MCC=97.36%
+  Average within-dataset: F1=0.9873, MCC=93.96%
+    CIC18                F1=0.9873  MCC=93.96%
 
-  Interpretation: Near-perfect within-dataset performance indicates
-  that the binary classification task is well-separated in each dataset's
-  own feature space. However, this does NOT guarantee generalization.
+  Interpretation: High but imperfect within-dataset performance suggests
+  some genuine classification difficulty, which is actually a positive
+  indicator for generalization potential.
 
 ──────────────────────────────────────────────────────────────────────
   FINDING 2: CROSS-DATASET GENERALIZATION
 ──────────────────────────────────────────────────────────────────────
-  Average cross-dataset: F1=0.8142, MCC=10.81%
-  Generalization gap: F1=+0.1790, MCC=+86.55%
+  Average cross-dataset: F1=0.8118, MCC=26.99%
+  Generalization gap: F1=+0.1755, MCC=+66.97%
 
   Interpretation: SEVERE generalization failure.
-  The 87-point MCC drop indicates that models learn
+  The 67-point MCC drop indicates that models learn
   dataset-specific artifacts rather than universal intrusion patterns.
   This is consistent with Cantone et al. (2024) who reported a
   65-point gap (94.63% within vs 29.35% cross).
@@ -34,35 +34,45 @@
 ──────────────────────────────────────────────────────────────────────
   FINDING 3: BEST & WORST CROSS-DATASET PAIRS
 ──────────────────────────────────────────────────────────────────────
-  Best  : CIC17 → CIC18_THURSDAY-1  MCC=42.62%
-  Worst : CIC17 → CIC18_TUESDAY  MCC=-1.55%
+  Pair  : CIC18 → CIC17  MCC=26.99%  F1=0.8118
 
-  The worst pair performs at near-random levels,
-  indicating fundamental distributional mismatch.
+  The pair achieves moderate generalization (MCC 10–50%),
+  reflecting partial transfer with notable distributional shift
+  between CIC18 and CIC17.
 
 ──────────────────────────────────────────────────────────────────────
   FINDING 4: BEST REFERENCE MODEL FOR GENERALIZATION
 ──────────────────────────────────────────────────────────────────────
-  Smallest gap : CIC17  (gap=86.55%)
-  Largest gap  : CIC17  (gap=86.55%)
+  Reference : CIC18  (MCC gap=66.97%, F1 gap=0.1755)
 
-  The model trained on CIC17 generalizes best,
-  possibly due to greater data diversity or more representative
-  attack patterns in the training set.
+  Only one reference model is evaluated, so no cross-reference
+  ranking is applicable.
 
 ──────────────────────────────────────────────────────────────────────
   FINDING 5: FEATURE IMPORTANCE STABILITY (SHAP)
 ──────────────────────────────────────────────────────────────────────
   Top 5 globally stable features:
-    1. Bwd Packet Length Mean              avg_rank=1.3  std=0.5
-    2. Bwd Packet Length Std               avg_rank=2.4  std=2.5
-    3. Fwd Header Length                   avg_rank=5.4  std=3.1
-    4. Bwd Packets/s                       avg_rank=5.7  std=2.2
-    5. Subflow Fwd Packets                 avg_rank=6.1  std=1.6
+    1. Init_Win_bytes_forward              avg_rank=1.0  std=0.0
+    2. Init_Win_bytes_backward             avg_rank=2.0  std=0.0
+    3. Subflow Fwd Bytes                   avg_rank=3.0  std=0.0
+    4. Flow Packets/s                      avg_rank=4.5  std=0.7
+    5. Bwd Packet Length Std               avg_rank=6.5  std=0.7
 
   Interpretation: Top features are HIGHLY STABLE across datasets.
   This suggests the model captures genuinely discriminative traffic
   characteristics rather than dataset-specific artifacts.
+
+──────────────────────────────────────────────────────────────────────
+  FINDING 6: XAI CONSISTENCY (SHAP vs LIME — SPEARMAN CORRELATION)
+──────────────────────────────────────────────────────────────────────
+    CIC18 → CIC17           (Cross ) | rho=+0.7353 (p=2.21e-04, Strong) | Top5=3/5, Top10=8/10
+    CIC18 → CIC18           (Within) | rho=+0.6316 (p=2.82e-03, Moderate) | Top5=3/5, Top10=7/10
+
+  Within-dataset Spearman avg : +0.6316
+  Cross-dataset  Spearman avg : +0.7353
+  Consistency shift (W - C)   : -0.1037
+  Interpretation: Konsistensi SHAP vs LIME meningkat pada data target
+  cross-dataset meskipun performa klasifikasi dapat berbeda.
 
 ──────────────────────────────────────────────────────────────────────
   METHODOLOGICAL NOTES
@@ -73,5 +83,6 @@
   • Missing features in target filled with 0 (logged per experiment)
   • MCC used as primary metric (robust to class imbalance)
   • SHAP stability measured via rank std across experiments
+  • XAI consistency measured via Spearman Rank Correlation (SHAP vs LIME)
 
 ======================================================================

@@ -1,0 +1,47 @@
+======================================================================
+  CROSS-DATASET GENERALIZATION REPORT
+  Reference model : LGBMClassifier
+  Trained on      : CIC18
+  Classes         : ['Normal', 'Attack']
+  Tested on       : 2 datasets
+  Cross eval data : full (keseluruhan target pre-SMOTE, tanpa subsampling)
+  Within eval data: held-out test 20% (tanpa SMOTE)
+======================================================================
+
+  Within-dataset (CIC18):
+    F1=0.9873  MCC=93.96%  Acc=0.9875  N=60,000
+
+  Cross-dataset (avg over 1 targets):
+    F1=0.8118  MCC=26.99%  Acc=0.8128
+
+  Generalization gap:
+    F1  drop : +0.1755
+    MCC drop : +66.97%
+
+  Best cross-dataset:
+    CIC17                MCC=26.99%  F1=0.8118
+
+  Worst cross-dataset:
+    CIC17                MCC=26.99%  F1=0.8118
+
+  ── Full Results ──
+Target   Type  Accuracy     F1  Precision  Recall   MCC  AUC-ROC  N_test  Features_matched                   Eval_Source
+ CIC17  Cross    0.8128 0.8118     0.8108  0.8128 26.99   0.7135 2199783                20 full pre-SMOTE (no subsample)
+ CIC18 Within    0.9875 0.9873     0.9874  0.9875 93.96   0.9824   60000                20             held-out test 20%
+
+  ── SHAP Stability ──
+    CIC18 ↔ CIC17: top-5 overlap = 4/5 (Flow Packets/s, Init_Win_bytes_backward, Init_Win_bytes_forward, Subflow Fwd Bytes)
+
+  ── LIME Stability ──
+    CIC18 ↔ CIC17: top-5 overlap = 4/5 (Flow IAT Min, Flow Packets/s, Init_Win_bytes_forward, min_seg_size_forward)
+
+  ── SHAP vs LIME Consistency (Spearman Rank Correlation) ──
+Target   Type  Spearman_rho  p_value Strength  Top5_Overlap  Top10_Overlap  N_Features
+ CIC17  Cross        0.7353 0.000221   Strong             3              8          20
+ CIC18 Within        0.6316 0.002818 Moderate             3              7          20
+
+    Within Spearman avg : +0.6316
+    Cross  Spearman avg : +0.7353
+    Spearman diff (W-C) : -0.1037
+
+======================================================================

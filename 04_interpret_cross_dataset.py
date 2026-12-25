@@ -8,7 +8,7 @@
 #
 # Prerequisites:
 #   Run Script 03 at least once (ideally once per reference model):
-#     REFERENCE_MODEL_DIR = "model_outputs-v5/CIC18" → python 03_cross_dataset_analysis.py
+#     REFERENCE_MODEL_DIR = "model_outputs/CIC18" → python 03_cross_dataset_analysis.py
 #     ...
 #
 # Usage:
@@ -21,14 +21,16 @@
 #   ├── full_metrics_table.csv          (all results merged)
 #   ├── generalization_gap_all.png      (gap per reference model)
 #   ├── best_worst_pairs.png
-#   ├── per_reference_comparison.png    (within vs cross per ref)
 #   ├── shap_global_stability.png       (feature stability across ALL)
 #   ├── shap_consensus_top10.png        (features agreed by all refs)
+#   ├── lime_global_stability.csv       (LIME feature stability across ALL)
 #   ├── shap_vs_lime_spearman_all.csv   (SHAP vs LIME Spearman within & cross)
 #   ├── spearman_within_vs_cross.csv    (summary comparison within vs cross)
 #   ├── spearman_within_vs_cross.png    (visual comparison within vs cross)
 #   ├── academic_summary_table.csv      (paper-ready table)
 #   └── interpretation_report.txt       (full narrative report)
+#   Log:
+#   log_output/log_04/log_04.txt        (archived copies in history/)
 # =============================================================================
 
 import os, sys, warnings, glob
@@ -641,6 +643,8 @@ def generate_academic_table(df_all, df_gap):
             "Precision": row["Precision"],
             "Recall": row["Recall"],
             "AUC-ROC": row.get("AUC-ROC"),
+            "N_test": row.get("N_test"),
+            "Eval_Source": row.get("Eval_Source"),
         })
     df_academic = pd.DataFrame(summary_rows)
     df_academic.to_csv(os.path.join(OUTPUT_DIR, "academic_summary_table.csv"), index=False)
@@ -727,7 +731,22 @@ def generate_interpretation_report(df_all, df_gap, shap_global, df_spearman=None
     lines.append(f"\n{'─'*70}")
     lines.append(f"  FINDING 3: BEST & WORST CROSS-DATASET PAIRS")
     lines.append(f"{'─'*70}")
-    if len(cross) > 0:
+    if len(cross) == 1:
+        row = cross.iloc[0]
+        lines.append(f"  Pair  : {row['Reference']} → {row['Target']}  "
+                     f"MCC={row['MCC']:.2f}%  F1={row['F1']:.4f}")
+        if row["MCC"] > 50:
+            lines.append(f"\n  The pair achieves above-chance generalization,")
+            lines.append(f"  suggesting partial overlap in attack signatures between")
+            lines.append(f"  {row['Reference']} and {row['Target']}.")
+        elif row["MCC"] < 10:
+            lines.append(f"\n  The pair performs at near-random levels,")
+            lines.append(f"  indicating fundamental distributional mismatch.")
+        else:
+            lines.append(f"\n  The pair achieves moderate generalization (MCC 10–50%),")
+            lines.append(f"  reflecting partial transfer with notable distributional shift")
+            lines.append(f"  between {row['Reference']} and {row['Target']}.")
+    elif len(cross) > 1:
         best_row  = cross.loc[cross["MCC"].idxmax()]
         worst_row = cross.loc[cross["MCC"].idxmin()]
         lines.append(f"  Best  : {best_row['Reference']} → {best_row['Target']}  "
@@ -748,7 +767,13 @@ def generate_interpretation_report(df_all, df_gap, shap_global, df_spearman=None
     lines.append(f"\n{'─'*70}")
     lines.append(f"  FINDING 4: BEST REFERENCE MODEL FOR GENERALIZATION")
     lines.append(f"{'─'*70}")
-    if len(df_gap) > 0:
+    if len(df_gap) == 1:
+        row = df_gap.iloc[0]
+        lines.append(f"  Reference : {row['Reference']}  "
+                     f"(MCC gap={row['Gap_MCC']:.2f}%, F1 gap={row['Gap_F1']:.4f})")
+        lines.append(f"\n  Only one reference model is evaluated, so no cross-reference")
+        lines.append(f"  ranking is applicable.")
+    elif len(df_gap) > 1:
         best_gen = df_gap.loc[df_gap["Gap_MCC"].idxmin()]
         worst_gen = df_gap.loc[df_gap["Gap_MCC"].idxmax()]
         lines.append(f"  Smallest gap : {best_gen['Reference']}  "
@@ -911,10 +936,13 @@ def main():
   ║   ├── shap_global_stability.csv
   ║   ├── shap_global_stability.png
   ║   ├── shap_consensus_top10.png
+  ║   ├── lime_global_stability.csv
   ║   ├── shap_vs_lime_spearman_all.csv
   ║   ├── spearman_within_vs_cross.csv
   ║   ├── spearman_within_vs_cross.png
   ║   └── interpretation_report.txt
+  ║
+  ║  Log → ./log_output/log_04/log_04.txt
   ╚═══════════════════════════════════════════════════════════╝
     """)
 
